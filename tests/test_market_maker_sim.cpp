@@ -70,6 +70,33 @@ TEST_CASE("Simulation modes propagate invalid strategy quotes") {
     }
 }
 
+TEST_CASE("Only current strategy orders can make an aggressor fill") {
+    class CrossedQuotes : public Strategy {
+    public:
+        QuoteDecision quote(const MarketState& state) override {
+            CHECK_FALSE(state.best_bid.has_value());
+            CHECK_FALSE(state.best_ask.has_value());
+            return {true, state.mid, Quantity{2},
+                    true, Price::from_ticks(state.mid.ticks() - 1), Quantity{1}};
+        }
+        std::string name() const override { return "crossed"; }
+    };
+
+    SimConfig cfg = base_config();
+    cfg.steps = 30;
+    cfg.mid_volatility_ticks = 0;
+    cfg.order_arrival_permille = 1000;
+    cfg.liquidity_reach_ticks = 0;
+    cfg.max_aggressor_qty = 1;
+    CrossedQuotes strategy;
+    const SimResult result = MarketMakerSimulator(cfg).run(strategy);
+
+    CHECK(result.aggressor_buys > 0);
+    CHECK(result.aggressor_sells > 0);
+    CHECK(result.fills == result.aggressor_sells);
+    CHECK(result.final_inventory == static_cast<std::int64_t>(result.aggressor_sells));
+}
+
 TEST_CASE("The simulation is deterministic for a given seed") {
     const SimConfig cfg = base_config();
 

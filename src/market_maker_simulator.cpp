@@ -161,12 +161,6 @@ SimResult MarketMakerSimulator::run(Strategy& strategy, SimulationMode mode) con
         // 3. Observe state and ask the strategy to quote.
         MarketState state;
         state.mid = mid_price;
-        if (const PriceLevel* bb = engine.book().best_bid()) {
-            state.best_bid = bb->price();
-        }
-        if (const PriceLevel* ba = engine.book().best_ask()) {
-            state.best_ask = ba->price();
-        }
         state.inventory = account.position();
         state.step = step;
         const QuoteDecision decision = strategy.quote(state);
@@ -222,15 +216,8 @@ SimResult MarketMakerSimulator::run(Strategy& strategy, SimulationMode mode) con
                                 Price::from_ticks(limit_ticks),
                                 Quantity{aq}, Sequence{next_seq++}), submission);
 
+            const Side mm_side = aggressor_buys ? Side::Sell : Side::Buy;
             for (const Trade& trade : submission.trades) {
-                Side mm_side;
-                if (mm_bid && trade.maker_id == *mm_bid) {
-                    mm_side = Side::Buy;   // our bid was hit: we bought
-                } else if (mm_ask && trade.maker_id == *mm_ask) {
-                    mm_side = Side::Sell;  // our ask was lifted: we sold
-                } else {
-                    continue;              // not our order (should not happen)
-                }
                 account.apply_fill(mm_side, trade.price, trade.quantity);
                 if (config_.transaction_cost_ticks != 0) {
                     account.charge_fee(config_.transaction_cost_ticks *
