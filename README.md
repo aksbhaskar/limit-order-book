@@ -1,5 +1,6 @@
 # Limit Order Book & Market-Making Research Platform
 
+[![CI](https://github.com/aksbhaskar/limit-order-book/actions/workflows/ci.yml/badge.svg)](https://github.com/aksbhaskar/limit-order-book/actions/workflows/ci.yml)
 ![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)
 ![CMake](https://img.shields.io/badge/CMake-%E2%89%A5%203.20-informational)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green)
