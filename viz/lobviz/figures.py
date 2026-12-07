@@ -177,7 +177,6 @@ def grid_heatmap(data: Dataset, strategy: str, metric: str, row_field: str,
     x0, x1 = plot.margin_left, plot.width - plot.margin_right
     y0, y1 = plot.margin_top, plot.height - plot.margin_bottom
     cw = (x1 - x0) / n_c
-    ch = (y0 - 0 + (y1 - y0)) / n_r if n_r else 0
     ch = (y1 - y0) / n_r
 
     def color_for(v: float) -> str:
