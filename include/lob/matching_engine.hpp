@@ -38,7 +38,9 @@ struct SubmitResult {
 class MatchingEngine {
 public:
     // Submits an order: matches it against the book and rests any remainder.
-    // Returns the resulting trades and fill/remaining accounting.
+    // Returns the resulting trades and fill/remaining accounting. Throws
+    // std::invalid_argument, leaving the book unchanged, if an order with the
+    // same id is already resting.
     SubmitResult submit(Order order);
 
     // Overwrites a caller-owned result, retaining its trade-vector capacity.

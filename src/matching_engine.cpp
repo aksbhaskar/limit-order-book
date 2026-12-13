@@ -1,6 +1,7 @@
 #include "lob/matching_engine.hpp"
 
 #include <algorithm>
+#include <stdexcept>
 
 #include "lob/price_level.hpp"
 #include "lob/types.hpp"
@@ -25,6 +26,13 @@ SubmitResult MatchingEngine::submit(Order order) {
 }
 
 void MatchingEngine::submit(Order order, SubmitResult& result) {
+    // Reject a reused id before matching. Checking only when the remainder rests
+    // would let the order trade first, possibly against itself, and then throw
+    // with the book already changed.
+    if (book_.contains(order.id())) {
+        throw std::invalid_argument("duplicate order id in book");
+    }
+
     result.trades.clear();
     result.order_id = order.id();
     result.filled_quantity = Quantity{};
