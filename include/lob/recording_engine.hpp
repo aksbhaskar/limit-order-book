@@ -15,7 +15,8 @@ namespace lob {
 // deterministic order:
 //
 //   * submit(order)  records a Submission event, then one Execution event per
-//                    resulting trade, in trade order.
+//                    resulting trade, in trade order. A submission the engine
+//                    rejects records nothing.
 //   * cancel(id)     records a Cancellation event only when the cancel actually
 //                    removed a resting order (so the log reflects real state
 //                    changes, not rejected requests).

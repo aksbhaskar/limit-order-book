@@ -283,3 +283,29 @@ TEST_CASE("A caller-owned result remains reusable after a duplicate order error"
     CHECK_FALSE(result.resting);
     CHECK(result.remaining_quantity.is_zero());
 }
+
+TEST_CASE("A crossing order with a resting order's id is rejected before it trades") {
+    MatchingEngine engine;
+    engine.submit(sell(OrderId{1}, px(100), Quantity{5}, Sequence{1}));
+    engine.submit(buy(OrderId{2}, px(99), Quantity{5}, Sequence{2}));
+
+    // Id 2 is already resting, so the remainder could never rest. The ask at
+    // 100 must not be consumed by an order the book is going to refuse.
+    CHECK_THROWS_AS(engine.submit(buy(OrderId{2}, px(100), Quantity{10}, Sequence{3})),
+                    std::invalid_argument);
+
+    REQUIRE(engine.book().best_ask() != nullptr);
+    CHECK(engine.book().best_ask()->total_quantity() == Quantity{5});
+    CHECK(engine.book().best_bid()->total_quantity() == Quantity{5});
+}
+
+TEST_CASE("A market order cannot reuse the id of the order it would trade against") {
+    MatchingEngine engine;
+    engine.submit(sell(OrderId{1}, px(100), Quantity{5}, Sequence{1}));
+
+    const Order taker(OrderId{1}, Side::Buy, OrderType::Market, Price{}, Quantity{5}, Sequence{2});
+    CHECK_THROWS_AS(engine.submit(taker), std::invalid_argument);
+
+    REQUIRE(engine.book().best_ask() != nullptr);
+    CHECK(engine.book().best_ask()->total_quantity() == Quantity{5});
+}
