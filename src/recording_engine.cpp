@@ -8,12 +8,12 @@
 namespace lob {
 
 SubmitResult RecordingEngine::submit(const Order& order) {
-    // Record the arrival first, then the fills it produces, so indices run in
-    // chronological order.
-    log_.append(MarketEvent{next_index_++, SubmissionEvent{order}});
-
+    // Submit first so a rejected order (which throws and changes nothing) is
+    // never logged. Then record the arrival before the fills it produced, so
+    // indices still run in chronological order.
     SubmitResult result = engine_.submit(order);
 
+    log_.append(MarketEvent{next_index_++, SubmissionEvent{order}});
     for (const Trade& trade : result.trades) {
         log_.append(MarketEvent{next_index_++, ExecutionEvent{trade}});
     }

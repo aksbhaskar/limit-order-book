@@ -80,6 +80,9 @@ public:
 
     bool empty() const noexcept { return bids_.empty() && asks_.empty(); }
 
+    // True if an order with this id is currently resting in the book.
+    bool contains(OrderId id) const { return live_.contains(id); }
+
     // Best level on each side, or nullptr when that side is empty.
     const PriceLevel* best_bid() const noexcept;
     const PriceLevel* best_ask() const noexcept;

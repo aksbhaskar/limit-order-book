@@ -1,5 +1,6 @@
 #include <doctest/doctest.h>
 
+#include <stdexcept>
 #include <variant>
 
 #include "lob/book_snapshot.hpp"
@@ -159,4 +160,16 @@ TEST_CASE("Replaying an empty event stream yields an empty book") {
     CHECK(replayed.book().empty());
     CHECK(replayed.log().empty());
     CHECK(BookSnapshot::of(replayed.book()) == BookSnapshot{});
+}
+
+TEST_CASE("A rejected submission leaves the log replayable") {
+    RecordingEngine rec;
+    rec.submit(limit_sell(OrderId{1}, px(100), Quantity{5}, Sequence{1}));
+    CHECK_THROWS_AS(rec.submit(limit_sell(OrderId{1}, px(101), Quantity{5}, Sequence{2})),
+                    std::invalid_argument);
+
+    // The refused order changed nothing, so it must not appear in the log.
+    REQUIRE(rec.log().size() == 1);
+    const RecordingEngine rebuilt = replay(rec.log());
+    CHECK(rebuilt.log() == rec.log());
 }
