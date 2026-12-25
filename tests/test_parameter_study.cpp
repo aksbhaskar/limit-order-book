@@ -164,6 +164,25 @@ TEST_CASE("Study serialization is identical across worker counts") {
     }
 }
 
+TEST_CASE("Every point of a multi-skew study equals a study of that point alone") {
+    StudyConfig config = small_study();
+    config.grid.skews = {4, 1, 4};
+    for (std::size_t threads : {std::size_t{1}, std::size_t{4}}) {
+        config.threads = threads;
+        const StudyResult all = run_study(config);
+        REQUIRE(all.cells.size() == 24);
+        for (std::size_t i = 0; i < all.cells.size(); i += 2) {
+            const ParamPoint& p = all.cells[i].params;
+            StudyConfig single = config;
+            single.grid = {{p.spread_ticks}, {p.order_quantity}, {p.max_inventory},
+                           {p.skew_ticks_per_unit}, {p.transaction_cost_ticks}};
+            StudyResult actual;
+            actual.cells = {all.cells[i], all.cells[i + 1]};
+            CHECK(actual.to_json() == run_study(single).to_json());
+        }
+    }
+}
+
 TEST_CASE("Empty studies preserve deterministic cells without scheduling jobs") {
     for (std::size_t threads : {std::size_t{1}, std::size_t{4}}) {
         StudyConfig config = small_study();

@@ -44,6 +44,21 @@ BacktestMetrics run_one(StrategyKind kind, const ParamPoint& p, const SimConfig&
     return Backtester(market).run(mm, SimulationMode::MetricsOnly);
 }
 
+// The fixed-spread maker ignores skew, so grid points that differ only in skew
+// give it identical runs. Maps each point to the first point it repeats, or to
+// itself if it repeats none.
+std::vector<std::size_t> fixed_spread_sources(const std::vector<ParamPoint>& grid) {
+    std::vector<std::size_t> source(grid.size());
+    for (std::size_t i = 0; i < grid.size(); ++i) {
+        const auto first = std::find_if(grid.begin(), grid.end(), [&](ParamPoint p) {
+            p.skew_ticks_per_unit = grid[i].skew_ticks_per_unit;
+            return p == grid[i];
+        });
+        source[i] = static_cast<std::size_t>(first - grid.begin());
+    }
+    return source;
+}
+
 }  // namespace
 
 std::string to_string(StrategyKind kind) {
@@ -101,13 +116,18 @@ Aggregate Aggregate::of(std::vector<double> samples) {
 StudyResult run_study(const StudyConfig& config) {
     StudyResult out;
     const std::vector<ParamPoint> grid = generate_grid(config.grid);
+    const std::vector<std::size_t> fixed_source = fixed_spread_sources(grid);
     const std::size_t job_count = grid.size() * 2 * config.seeds.size();
     std::vector<BacktestMetrics> metrics(job_count);
     const auto run_job = [&](std::size_t job) {
-        const ParamPoint& p = grid[job / (2 * config.seeds.size())];
+        const std::size_t point = job / (2 * config.seeds.size());
+        const ParamPoint& p = grid[point];
         const StrategyKind kind = (job / config.seeds.size()) % 2 == 0
                                       ? StrategyKind::FixedSpread
                                       : StrategyKind::InventoryAware;
+        if (kind == StrategyKind::FixedSpread && fixed_source[point] != point) {
+            return;   // the results loop reads the run this one would repeat
+        }
         SimConfig market = config.market;
         market.seed = config.seeds[job % config.seeds.size()];
         market.transaction_cost_ticks = p.transaction_cost_ticks;
@@ -150,12 +170,15 @@ StudyResult run_study(const StudyConfig& config) {
         }
     }
 
-    std::size_t job = 0;
-    for (const ParamPoint& p : grid) {
+    for (std::size_t point = 0; point < grid.size(); ++point) {
+        const ParamPoint& p = grid[point];
         for (const StrategyKind kind :
              {StrategyKind::FixedSpread, StrategyKind::InventoryAware}) {
             std::vector<double> pnl, sharpe, mdd, fill, avg_inv, max_inv, trades;
             pnl.reserve(config.seeds.size());
+            const bool fixed = kind == StrategyKind::FixedSpread;
+            std::size_t job = ((fixed ? fixed_source[point] : point) * 2 + (fixed ? 0 : 1)) *
+                              config.seeds.size();
 
             for (std::uint64_t seed : config.seeds) {
                 const BacktestMetrics& m = metrics[job++];
