@@ -26,6 +26,7 @@ add_executable(unit_tests
     test_order_fill.cpp
     test_matching_engine.cpp
     test_cancellation.cpp
+    test_reference_book.cpp
     test_market_orders.cpp
     test_market_event.cpp
     test_event_log.cpp
