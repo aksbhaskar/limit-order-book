@@ -54,7 +54,7 @@ hand-entered. Strategy and study numbers come from a **synthetic simulation**
 | Language / build | C++20, CMake ≥ 3.20 |
 | Engine | price-time-priority matching, limit + market orders, cancellation |
 | Determinism | seeded simulation and event replay reproduce state exactly |
-| C++ tests | **156 test cases / 39,897 assertions** (doctest) |
+| C++ tests | **158 test cases / 40,103 assertions** (doctest) |
 | Python tests | **8 tests** for the visualization data layer (stdlib `unittest`) |
 | Research | **48 parameter configurations × 20 seeds = 1,920 backtests** |
 | Risk-adjusted result | inventory-aware mean per-step Sharpe **0.528** vs fixed-spread **0.375** |

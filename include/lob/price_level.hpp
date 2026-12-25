@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <iterator>
+#include <limits>
 #include <list>
 #include <stdexcept>
 
@@ -26,8 +27,12 @@ public:
     bool empty() const noexcept { return orders_.empty(); }
     std::size_t order_count() const noexcept { return orders_.size(); }
 
-    // Aggregate remaining quantity resting at this level.
-    Quantity total_quantity() const noexcept { return total_quantity_; }
+    // Aggregate remaining quantity resting at this level. If the true sum does
+    // not fit in a Quantity, reports the largest Quantity.
+    Quantity total_quantity() const noexcept {
+        return total_carry_ == 0 ? total_quantity_
+                                 : Quantity{std::numeric_limits<Quantity::rep>::max()};
+    }
 
     // The oldest order at this level (highest time priority).
     // Precondition: !empty().
@@ -53,7 +58,7 @@ public:
     // Precondition: !empty() and quantity <= front().remaining_quantity().
     ReduceResult reduce_front(Quantity quantity) {
         Order& head = orders_.front();
-        total_quantity_ = total_quantity_ - quantity;
+        subtract_total(quantity);
         head.fill(quantity);
         if (head.is_filled()) {
             const OrderId id = head.id();
@@ -82,22 +87,37 @@ private:
 
     OrderIterator append(const Order& order) {
         orders_.push_back(order);
-        total_quantity_ = total_quantity_ + order.remaining_quantity();
+        add_total(order.remaining_quantity());
         return std::prev(orders_.end());
     }
 
     Quantity remove(OrderIterator order) {
         const Quantity removed = order->remaining_quantity();
-        total_quantity_ = total_quantity_ - removed;
+        subtract_total(removed);
         orders_.erase(order);
         return removed;
+    }
+
+    void add_total(Quantity quantity) noexcept {
+        total_quantity_ = total_quantity_ + quantity;
+        if (total_quantity_ < quantity) {
+            ++total_carry_;
+        }
+    }
+
+    void subtract_total(Quantity quantity) noexcept {
+        if (total_quantity_ < quantity) {
+            --total_carry_;
+        }
+        total_quantity_ = total_quantity_ - quantity;
     }
 
     friend class OrderBook;
 
     Price price_;
     std::list<Order> orders_;
-    Quantity total_quantity_{};
+    Quantity total_quantity_{};      // true sum modulo 2^64
+    std::size_t total_carry_ = 0;    // how many times 2^64 the true sum holds
 };
 
 }  // namespace lob
