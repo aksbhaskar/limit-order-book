@@ -35,9 +35,10 @@ TEST_CASE("A non-crossing order rests without trading") {
     CHECK(engine.book().best_ask() != nullptr);
 }
 
-TEST_CASE("An exactly-priced incoming order crosses and fully fills") {
+TEST_CASE("An exactly-priced incoming order fully fills and removes the resting level") {
     MatchingEngine engine;
     engine.submit(sell(OrderId{1}, px(100), Quantity{5}, Sequence{1}));
+    REQUIRE(engine.book().level_at(Side::Sell, px(100)) != nullptr);
 
     const SubmitResult r = engine.submit(buy(OrderId{2}, px(100), Quantity{5}, Sequence{2}));
 
@@ -48,7 +49,8 @@ TEST_CASE("An exactly-priced incoming order crosses and fully fills") {
     CHECK(r.trades[0].quantity == Quantity{5});
     CHECK(r.fully_filled());
     CHECK_FALSE(r.resting);
-    // Both sides now empty.
+    CHECK(engine.book().level_at(Side::Sell, px(100)) == nullptr);
+    CHECK(engine.book().level_count(Side::Sell) == 0);
     CHECK(engine.book().empty());
 }
 
@@ -171,18 +173,6 @@ TEST_CASE("FIFO priority holds when only part of a level is consumed") {
     CHECK(engine.book().best_ask()->order_count() == 1);
     CHECK(engine.book().best_ask()->front().id() == OrderId{2});
     CHECK(engine.book().best_ask()->front().remaining_quantity() == Quantity{3});
-}
-
-TEST_CASE("A fully filled resting order and its empty level are removed") {
-    MatchingEngine engine;
-    engine.submit(sell(OrderId{1}, px(100), Quantity{5}, Sequence{1}));
-    REQUIRE(engine.book().level_at(Side::Sell, px(100)) != nullptr);
-
-    engine.submit(buy(OrderId{2}, px(100), Quantity{5}, Sequence{2}));
-
-    CHECK(engine.book().level_at(Side::Sell, px(100)) == nullptr);
-    CHECK(engine.book().level_count(Side::Sell) == 0);
-    CHECK(engine.book().empty());
 }
 
 TEST_CASE("A partially crossing order fills what it can and rests the rest") {

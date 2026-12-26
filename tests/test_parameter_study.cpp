@@ -28,6 +28,11 @@ StudyConfig small_study() {
     return s;
 }
 
+const StudyResult& small_study_result() {
+    static const StudyResult result = run_study(small_study());
+    return result;
+}
+
 }  // namespace
 
 TEST_CASE("The grid is the Cartesian product of the axes") {
@@ -74,7 +79,7 @@ TEST_CASE("Aggregate handles even counts and degenerate samples") {
 }
 
 TEST_CASE("A study produces one cell per (parameter point, strategy)") {
-    const StudyResult r = run_study(small_study());
+    const StudyResult& r = small_study_result();
     // 2 spreads * 2 costs = 4 points, times 2 strategies.
     CHECK(r.cells.size() == 8);
     for (const StudyCell& c : r.cells) {
@@ -85,7 +90,7 @@ TEST_CASE("A study produces one cell per (parameter point, strategy)") {
 }
 
 TEST_CASE("Raw per-seed runs are recorded and serialized") {
-    const StudyResult r = run_study(small_study());
+    const StudyResult& r = small_study_result();
     // 4 points * 2 strategies * 4 seeds.
     CHECK(r.runs.size() == r.cells.size() * 4);
     CHECK(r.runs.size() == 32);
@@ -120,7 +125,7 @@ TEST_CASE("Different seed sets change the results (seed independence)") {
 }
 
 TEST_CASE("Both strategies are present and comparable at each point") {
-    const StudyResult r = run_study(small_study());
+    const StudyResult& r = small_study_result();
 
     // Cells alternate fixed, inventory-aware per point.
     for (std::size_t i = 0; i + 1 < r.cells.size(); i += 2) {
@@ -131,7 +136,7 @@ TEST_CASE("Both strategies are present and comparable at each point") {
 }
 
 TEST_CASE("JSON and CSV output are well-formed") {
-    const StudyResult r = run_study(small_study());
+    const StudyResult& r = small_study_result();
 
     const std::string json = r.to_json();
     CHECK(json.front() == '[');
