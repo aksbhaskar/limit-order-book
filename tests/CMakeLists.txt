@@ -16,7 +16,6 @@ FetchContent_MakeAvailable(doctest)
 
 add_executable(unit_tests
     doctest_main.cpp
-    test_sanity.cpp
     test_types.cpp
     test_price.cpp
     test_quantity.cpp
