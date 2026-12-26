@@ -22,6 +22,19 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v7
+      # Keep the default Visual Studio generator on pushes to main.
+      - name: Set up x64 MSVC and Ninja
+        if: runner.os == 'Windows' && github.event_name == 'pull_request'
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$vs) { throw 'Visual Studio C++ tools not found' }
+          & "$vs\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+          if ($env:VSCMD_ARG_TGT_ARCH -ne 'x64') { throw 'Expected x64 MSVC' }
+          "CMAKE_GENERATOR=Ninja" >> $env:GITHUB_ENV
+          "CXX=cl" >> $env:GITHUB_ENV
+          foreach ($key in 'PATH', 'INCLUDE', 'LIB', 'LIBPATH') {
+            "$key=$([Environment]::GetEnvironmentVariable($key))" >> $env:GITHUB_ENV
+          }
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build
